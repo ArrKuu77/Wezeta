@@ -13,6 +13,11 @@ import PublicGroupEdit from "../pages/dashboardPage/publicGroupNoteDetail/Public
 import Testpdf from "../pages/dashboardPage/publicGroupNoteDetail/Testpdf";
 import PublicCreateGroup from "../pages/dashboardPage/publicCreateGroup/PublicCreateGroup";
 import SummeryPdf from "../pages/dashboardPage/publicGroupNoteDetail/SummeryPdf";
+import CompanySaleListCreateGroup from "../pages/dashboardPage/companySaleListCreateGroup/CompanySaleListCreateGroup";
+import CompanySaleGroupList from "../pages/dashboardPage/companySaleGroupList/CompanySaleGroupList";
+import CompanySaleGroupEdit from "../pages/dashboardPage/companySaleGroupList/CompanySaleGroupEdit";
+import companySaleSavingGroupDetailRoute from "./companySaleSavingGroupDetailRoute";
+import CompanySaleGroupNoteLayout from "../pages/dashboardPage/CompanySaleGroupNoteDetail/CompanySaleGroupNoteLayout";
 const publicRoute = [
   {
     index: "/",
@@ -64,6 +69,23 @@ const publicRoute = [
     path: "/saving-group/saving-detail",
     element: <SavingGroupDetailLayout />,
     children: [...saveingGroupDetailRoutes],
+  },
+  {
+    path: "/company-sale-list-creategroup",
+    element: <CompanySaleListCreateGroup />,
+  },
+  {
+    path: "/company-sale-group-list",
+    element: <CompanySaleGroupList />,
+  },
+  {
+    path: "/company-sale-group-list/edit-user",
+    element: <CompanySaleGroupEdit />,
+  },
+  {
+    path: "/company-sale-saving-group/company-sale-list-detail",
+    element: <CompanySaleGroupNoteLayout />,
+    children: [...companySaleSavingGroupDetailRoute],
   },
 ];
 

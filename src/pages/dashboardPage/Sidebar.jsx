@@ -8,6 +8,7 @@ const Sidebar = () => {
 
   const [openPrivacy, setOpenPrivacy] = useState(false);
   const [openPublic, setOpenPublic] = useState(false);
+  const [openCompanySale, setOpenCompanySale] = useState(false);
   const [openAccount, setOpenAccount] = useState(false);
 
   return (
@@ -61,6 +62,31 @@ const Sidebar = () => {
               />
               <NavbarLinkComponent
                 goPage="public-group-list"
+                PageName="Group List"
+              />
+            </ul>
+          )}
+        </div>
+        {/* Company Sale List */}
+
+        <div className="border border-yellow-700 rounded-lg shadow-md">
+          <button
+            onClick={() => setOpenCompanySale(!openCompanySale)}
+            className="w-full flex justify-between items-center px-3 py-2 bg-gray-800 hover:bg-yellow-500 hover:text-black font-semibold rounded-t-lg transition"
+          >
+            <span className="text-sm md:text-base text-nowrap">
+              🌐 Company Sale List
+            </span>
+            <span>{openCompanySale ? "▲" : "▼"}</span>
+          </button>
+          {openCompanySale && (
+            <ul className="bg-gray-800 px-4 py-2 space-y-2 rounded-b-lg">
+              <NavbarLinkComponent
+                goPage="company-sale-list-creategroup"
+                PageName="Create Group"
+              />
+              <NavbarLinkComponent
+                goPage="company-sale-group-list"
                 PageName="Group List"
               />
             </ul>

@@ -30,7 +30,7 @@ const PublicEditUserSearch = ({
     const searchValue = `%${term}%`;
 
     const { data: users, error } = await supabase
-      .from("user-data")
+      .from("user_data")
       .select("*")
       .or(`user_name.ilike.${searchValue},user_email.ilike.${searchValue}`);
 
@@ -129,7 +129,7 @@ const PublicEditUserSearch = ({
                     </div>
                   </div>
                 </div>
-              )
+              ),
           )}
         </div>
       ) : (
