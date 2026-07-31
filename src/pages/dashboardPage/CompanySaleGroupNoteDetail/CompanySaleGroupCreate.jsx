@@ -117,7 +117,7 @@ const CompanySaleGroupCreate = () => {
       // );
       setHasSubmittedIncome(alreadySubmitted);
     };
-    console.log(hasSubmittedIncome);
+    // console.log(hasSubmittedIncome);
 
     const checkCategoris = async () => {
       setLoading(true);
@@ -147,7 +147,7 @@ const CompanySaleGroupCreate = () => {
         if (error) throw error;
 
         setProducts(data || []);
-        console.log(products);
+        // console.log(products);
       } catch (error) {
         console.error(error);
       } finally {
