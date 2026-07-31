@@ -28,7 +28,7 @@ const CompanySaleListGroup = () => {
 
   const [modalType, setModalType] = useState(null); // 'add' or 'minus'
   const [incomeAmount, setIncomeAmount] = useState("");
-
+  const [openMember, setOpenMember] = useState(null);
   const [selectedYear, setSelectedYear] = useState(endYear);
   const years = Array(endYear - startYear + 1)
     .fill(0)
@@ -196,6 +196,11 @@ const CompanySaleListGroup = () => {
 
     return sum + (isNaN(total) ? 0 : total);
   }, 0);
+  const totalQty = filteredSales.reduce(
+    (sum, item) =>
+      sum + Number(item.group_detail_create_data_list.quantity || 0),
+    0,
+  );
 
   const totalSales =
     groupData?.salesData?.reduce((sum, item) => {
@@ -568,7 +573,6 @@ const CompanySaleListGroup = () => {
                 className="bg-slate-900 rounded-2xl p-5 border border-slate-700"
               >
                 {/* Header */}
-
                 <div className="flex justify-between items-center">
                   <div>
                     <h3 className="text-lg font-bold">{member.member_name}</h3>
@@ -588,11 +592,9 @@ const CompanySaleListGroup = () => {
                 </div>
 
                 {/* Progress */}
-
                 <div className="mt-5">
                   <div className="flex justify-between text-sm mb-2">
                     <span>Progress</span>
-
                     <span>{member.percent.toFixed(1)}%</span>
                   </div>
 
@@ -608,39 +610,54 @@ const CompanySaleListGroup = () => {
                               : "bg-red-500"
                       }`}
                       style={{
-                        width: `${member.percent}%`,
+                        width: `${Math.min(member.percent, 100)}%`,
                       }}
                     />
                   </div>
                 </div>
 
-                {/* Footer */}
+                {/* Open / Close Button */}
+                <button
+                  onClick={() =>
+                    setOpenMember(
+                      openMember === member.member_id ? null : member.member_id,
+                    )
+                  }
+                  className="w-full mt-4 py-2 rounded-lg bg-yellow-500 text-black font-semibold hover:bg-yellow-400 transition"
+                >
+                  {openMember === member.member_id
+                    ? "▲ Close Details"
+                    : "▼ Open Details"}
+                </button>
 
-                <div className="grid grid-cols-3 gap-3 mt-6">
-                  <div className="bg-slate-800 rounded-xl p-3 text-center">
-                    <p className="text-xs text-gray-400">Target</p>
+                {/* Details */}
+                {openMember === member.member_id && (
+                  <div className="grid md:grid-cols-3 grid-cols-1 gap-3 mt-6">
+                    <div className="bg-slate-800 rounded-xl p-3 text-center">
+                      <p className="text-xs text-gray-400">Target</p>
 
-                    <p className="font-bold text-blue-400">
-                      {member.target.toLocaleString()}
-                    </p>
+                      <p className="font-bold text-blue-400">
+                        {member.target.toLocaleString()}
+                      </p>
+                    </div>
+
+                    <div className="bg-slate-800 rounded-xl p-3 text-center">
+                      <p className="text-xs text-gray-400">Sales</p>
+
+                      <p className="font-bold text-green-400">
+                        {member.sales.toLocaleString()}
+                      </p>
+                    </div>
+
+                    <div className="bg-slate-800 rounded-xl p-3 text-center">
+                      <p className="text-xs text-gray-400">Remaining</p>
+
+                      <p className="font-bold text-orange-400">
+                        {member.remaining.toLocaleString()}
+                      </p>
+                    </div>
                   </div>
-
-                  <div className="bg-slate-800 rounded-xl p-3 text-center">
-                    <p className="text-xs text-gray-400">Sales</p>
-
-                    <p className="font-bold text-green-400">
-                      {member.sales.toLocaleString()}
-                    </p>
-                  </div>
-
-                  <div className="bg-slate-800 rounded-xl p-3 text-center">
-                    <p className="text-xs text-gray-400">Remaining</p>
-
-                    <p className="font-bold text-orange-400">
-                      {member.remaining.toLocaleString()}
-                    </p>
-                  </div>
-                </div>
+                )}
               </div>
             ))}
           </div>
@@ -665,10 +682,9 @@ const CompanySaleListGroup = () => {
                   <th className="px-5 py-4 text-left">Customer</th>
 
                   <th className="px-5 py-4 text-left">Product</th>
+                  <th className="px-5 py-4 text-right">Price(MMK)</th>
 
                   <th className="px-5 py-4 text-center">Qty</th>
-
-                  <th className="px-5 py-4 text-right">Price(MMK)</th>
 
                   <th className="px-5 py-4 text-right">Total(MMK)</th>
 
@@ -708,13 +724,12 @@ const CompanySaleListGroup = () => {
                         <td className="px-5 py-4 font-medium">
                           {sale.productName}
                         </td>
+                        <td className="px-5 py-4 text-right">
+                          {Number(sale.price).toLocaleString()}
+                        </td>
 
                         <td className="px-5 py-4 text-center">
                           {sale.quantity}
-                        </td>
-
-                        <td className="px-5 py-4 text-right">
-                          {Number(sale.price).toLocaleString()}
                         </td>
 
                         <td className="px-5 py-4 text-right font-bold text-green-400">
@@ -755,16 +770,19 @@ const CompanySaleListGroup = () => {
                 )}
               </tbody>
 
-              <tfoot className="bg-slate-900">
+              <tfoot className="bg-slate-950">
                 <tr>
-                  <td colSpan={4} className="px-5 py-4 text-right font-bold">
-                    Total Sales
+                  <td colSpan={3} className="px-5 py-4 text-center  font-bold">
+                    All Total
+                  </td>
+
+                  <td className="px-5 py-4 text-center text-blue-400 font-bold text-xl">
+                    {totalQty.toLocaleString()}
                   </td>
 
                   <td className="px-5 py-4 text-right text-green-400 font-bold text-xl">
                     {totalFilteredSales.toLocaleString()} MMK
                   </td>
-
                   <td colSpan={3}></td>
                 </tr>
               </tfoot>

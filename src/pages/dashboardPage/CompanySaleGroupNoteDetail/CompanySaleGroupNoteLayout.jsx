@@ -59,8 +59,8 @@ const CompanySaleGroupNoteLayout = () => {
               </h2>
             </div>
           </div>
-          <div className=" flex justify-between items-center w-full">
-            <div className=" flex justify-end items-center">
+          <div className=" flex gap-3 sm:gap-0 justify-between items-center w-full flex-col sm:flex-row">
+            <div className=" flex  sm:justify-end items-center w-full sm:w-auto ">
               <Link to={"createNewProduct"} state={group}>
                 <div className="">
                   <button className="gap-2  cursor-pointer flex justify-center items-center px-4 py-2 rounded-2xl bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 text-black font-bold  hover:scale-105 hover:shadow-xl transition-all">
@@ -70,7 +70,7 @@ const CompanySaleGroupNoteLayout = () => {
                 </div>
               </Link>
             </div>
-            <div>
+            <div className=" flex sm:justify-start justify-end items-center w-full sm:w-auto ">
               <Link to={"createSaleDetail"} state={group}>
                 <div className="">
                   <button className="gap-2 cursor-pointer flex justify-center items-center px-4 py-2 rounded-2xl bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 text-black font-bold text-lg hover:scale-105 hover:shadow-xl transition-all">
