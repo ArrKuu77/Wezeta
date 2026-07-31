@@ -17,7 +17,7 @@ const CompanySaleListGroup = () => {
   const [groupData, setGroupData] = useState(null);
   const [selectedUser, setSelectedUser] = useState("all");
   const [selectedCustomer, setSelectedCustomer] = useState("all");
-  const [selectedDate, setSelectedDate] = useState("all");
+  const [selectedProduct, setSelectedProduct] = useState("all");
 
   const currentMonth = new Date().toLocaleString("default", {
     month: "long",
@@ -168,26 +168,28 @@ const CompanySaleListGroup = () => {
   // console.log(selectedCustomer);
 
   const filteredSales =
-    groupData?.salesData?.filter((item) => {
-      const sale = item.group_detail_create_data_list;
+    selectedUser === "all" &&
+    selectedCustomer === "all" &&
+    selectedProduct === "all" &&
+    selectedMonths.includes("all")
+      ? groupData?.salesData || []
+      : groupData?.salesData?.filter((item) => {
+          const sale = item.group_detail_create_data_list;
 
-      const userMatch =
-        selectedUser === "all" || sale.UploadUser_id === selectedUser;
+          const userMatch =
+            selectedUser === "all" || sale.UploadUser_id === selectedUser;
 
-      const customerMatch =
-        selectedCustomer === "all" || sale.customer_name === selectedCustomer;
+          const customerMatch =
+            selectedCustomer === "all" ||
+            sale.customer_name === selectedCustomer;
 
-      const dateMatch =
-        selectedDate === "all" || sale.createDate === selectedDate;
+          const dateMatch =
+            selectedProduct === "all" || sale.productName === selectedProduct;
 
-      const saleMonth = new Date(sale.createDate).toLocaleString("default", {
-        month: "long",
-      });
-
-      const monthMatch = selectedMonths.includes(saleMonth);
-
-      return userMatch && customerMatch && dateMatch && monthMatch;
-    }) || [];
+          return userMatch && customerMatch && dateMatch;
+        }) || [];
+  // console.log(filteredSales);
+  // console.log(groupData);
 
   const totalFilteredSales = filteredSales.reduce((sum, item) => {
     const total = Number(item.group_detail_create_data_list.total);
@@ -511,6 +513,25 @@ const CompanySaleListGroup = () => {
               {groupData?.group_member_target?.map((member) => (
                 <option key={member.member_id} value={member.member_id}>
                   {member.member_name}
+                </option>
+              ))}
+            </select>
+            <select
+              value={selectedProduct}
+              onChange={(e) => setSelectedProduct(e.target.value)}
+              className="bg-slate-700 rounded-xl p-3"
+            >
+              <option value="all">All Products</option>
+
+              {[
+                ...new Set(
+                  groupData?.salesData?.map(
+                    (item) => item.group_detail_create_data_list.productName,
+                  ),
+                ),
+              ].map((productName) => (
+                <option key={productName} value={productName}>
+                  {productName}
                 </option>
               ))}
             </select>
