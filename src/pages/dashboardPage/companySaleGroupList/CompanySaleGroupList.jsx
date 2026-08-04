@@ -15,6 +15,7 @@ const CompanySaleGroupList = () => {
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState("all"); // all, creator, member
   const userId = session.user.id;
+  // console.log(groupList);
 
   const fetchGroups = async () => {
     setLoading(true);

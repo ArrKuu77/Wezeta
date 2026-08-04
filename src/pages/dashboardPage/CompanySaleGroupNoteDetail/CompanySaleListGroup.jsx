@@ -8,6 +8,7 @@ import { v4 as uuidv4 } from "uuid";
 import { MdDeleteForever } from "react-icons/md";
 import { MdAutoDelete } from "react-icons/md";
 import { VscLoading } from "react-icons/vsc";
+import LoadingImageComponent from "../../../components/lottiesComponent/LoadingImage.component";
 const CompanySaleListGroup = () => {
   const { session } = useAuth();
   const location = useLocation();
@@ -18,6 +19,7 @@ const CompanySaleListGroup = () => {
   const [selectedUser, setSelectedUser] = useState("all");
   const [selectedCustomer, setSelectedCustomer] = useState("all");
   const [selectedProduct, setSelectedProduct] = useState("all");
+  const [selectedPayMent, setSelectedPayMent] = useState("all");
 
   const currentMonth = new Date().toLocaleString("default", {
     month: "long",
@@ -49,83 +51,82 @@ const CompanySaleListGroup = () => {
     "December",
   ];
 
-  useEffect(() => {
-    const fetchGroupData = async () => {
-      try {
-        // ============================
-        // Fetch selected month groups
-        // ============================
-        const { data: groups, error: groupError } = await supabase
-          .from("company_sale_group_detail_create")
-          .select("*")
-          .eq("group_id", location.state.group_id)
-          .eq("group_year", selectedYear)
-          .in("group_month", selectedMonths)
-          .order("created_at", { ascending: true });
+  const fetchGroupData = async () => {
+    try {
+      // ============================
+      // Fetch selected month groups
+      // ============================
+      const { data: groups, error: groupError } = await supabase
+        .from("company_sale_group_detail_create")
+        .select("*")
+        .eq("group_id", location.state.group_id)
+        .eq("group_year", selectedYear)
+        .in("group_month", selectedMonths)
+        .order("created_at", { ascending: true });
 
-        if (groupError) {
-          console.error(groupError);
-          setGroupData(null);
-          return;
-        }
-
-        if (!groups || groups.length === 0) {
-          setGroupData({
-            groups: [],
-            group_member_target: [],
-            salesData: [],
-          });
-          return;
-        }
-
-        // ============================
-        // Get all group ids
-        // ============================
-        const groupIds = groups.map((item) => item.id);
-
-        // ============================
-        // Fetch all sales
-        // ============================
-        const { data: sales, error: salesError } = await supabase
-          .from("company_sale_group_detail_create_data")
-          .select("*")
-          .in("group_detail_create_id", groupIds)
-          .order("id", { ascending: false });
-
-        if (salesError) {
-          console.error(salesError);
-        }
-
-        // ============================
-        // Merge member targets
-        // ============================
-        const targetMap = {};
-
-        groups.forEach((group) => {
-          (group.group_member_target || []).forEach((member) => {
-            if (!targetMap[member.member_id]) {
-              targetMap[member.member_id] = {
-                ...member,
-                member_target: Number(member.member_target || 0),
-              };
-            } else {
-              targetMap[member.member_id].member_target += Number(
-                member.member_target || 0,
-              );
-            }
-          });
-        });
-
-        setGroupData({
-          groups,
-          group_member_target: Object.values(targetMap),
-          salesData: sales || [],
-        });
-      } catch (err) {
-        console.error(err);
+      if (groupError) {
+        console.error(groupError);
+        setGroupData(null);
+        return;
       }
-    };
 
+      if (!groups || groups.length === 0) {
+        setGroupData({
+          groups: [],
+          group_member_target: [],
+          salesData: [],
+        });
+        return;
+      }
+
+      // ============================
+      // Get all group ids
+      // ============================
+      const groupIds = groups.map((item) => item.id);
+
+      // ============================
+      // Fetch all sales
+      // ============================
+      const { data: sales, error: salesError } = await supabase
+        .from("company_sale_group_detail_create_data")
+        .select("*")
+        .in("group_detail_create_id", groupIds)
+        .order("id", { ascending: false });
+
+      if (salesError) {
+        console.error(salesError);
+      }
+
+      // ============================
+      // Merge member targets
+      // ============================
+      const targetMap = {};
+
+      groups.forEach((group) => {
+        (group.group_member_target || []).forEach((member) => {
+          if (!targetMap[member.member_id]) {
+            targetMap[member.member_id] = {
+              ...member,
+              member_target: Number(member.member_target || 0),
+            };
+          } else {
+            targetMap[member.member_id].member_target += Number(
+              member.member_target || 0,
+            );
+          }
+        });
+      });
+
+      setGroupData({
+        groups,
+        group_member_target: Object.values(targetMap),
+        salesData: sales || [],
+      });
+    } catch (err) {
+      console.error(err);
+    }
+  };
+  useEffect(() => {
     fetchGroupData();
 
     const channel = supabase
@@ -171,6 +172,7 @@ const CompanySaleListGroup = () => {
     selectedUser === "all" &&
     selectedCustomer === "all" &&
     selectedProduct === "all" &&
+    selectedPayMent === "all" &&
     selectedMonths.includes("all")
       ? groupData?.salesData || []
       : groupData?.salesData?.filter((item) => {
@@ -179,6 +181,9 @@ const CompanySaleListGroup = () => {
           const userMatch =
             selectedUser === "all" || sale.UploadUser_id === selectedUser;
 
+          const PaymentMatch =
+            selectedPayMent === "all" || sale.paymentMethod === selectedPayMent;
+
           const customerMatch =
             selectedCustomer === "all" ||
             sale.customer_name === selectedCustomer;
@@ -186,15 +191,20 @@ const CompanySaleListGroup = () => {
           const dateMatch =
             selectedProduct === "all" || sale.productName === selectedProduct;
 
-          return userMatch && customerMatch && dateMatch;
+          return userMatch && customerMatch && dateMatch && PaymentMatch;
         }) || [];
   // console.log(filteredSales);
-  // console.log(groupData);
+  // console.log(selectedPayMent);
 
   const totalFilteredSales = filteredSales.reduce((sum, item) => {
     const total = Number(item.group_detail_create_data_list.total);
 
     return sum + (isNaN(total) ? 0 : total);
+  }, 0);
+  const netTotalFilteredSales = filteredSales.reduce((sum, item) => {
+    const Nettotal = Number(item.group_detail_create_data_list.NetTotal);
+
+    return sum + (isNaN(Nettotal) ? 0 : Nettotal);
   }, 0);
   const totalQty = filteredSales.reduce(
     (sum, item) =>
@@ -206,7 +216,7 @@ const CompanySaleListGroup = () => {
     groupData?.salesData?.reduce((sum, item) => {
       // console.log(item.group_detail_create_data_list);
 
-      return sum + Number(item.group_detail_create_data_list.total || 0);
+      return sum + Number(item.group_detail_create_data_list.NetTotal || 0);
     }, 0) || 0;
 
   const totalTarget =
@@ -229,7 +239,7 @@ const CompanySaleListGroup = () => {
     // console.log(sale);
 
     const id = sale.UploadUser_id;
-    const total = Number(sale.total);
+    const total = Number(sale.NetTotal);
 
     memberSales[id] = (memberSales[id] || 0) + total;
   });
@@ -353,7 +363,9 @@ const CompanySaleListGroup = () => {
         console.error("Error deleting row:", error);
         toast.error("Failed to delete outcome");
       } else {
-        toast.success("Outcome deleted successfully");
+        // Refresh the data after deletion
+        await fetchGroupData();
+        toast.success("Your Sale List deleted successfully");
       }
     }
     setLoadingDelete(false);
@@ -559,6 +571,19 @@ const CompanySaleListGroup = () => {
                 </option>
               ))}
             </select>
+            <select
+              value={selectedPayMent}
+              onChange={(e) => setSelectedPayMent(e.target.value)}
+              className="bg-slate-700 rounded-xl p-3"
+            >
+              <option value="all">All Payment Method</option>
+              <option key="cash" value="cash">
+                Cash Method
+              </option>
+              <option key="card" value="credit">
+                Credit Method
+              </option>
+            </select>
           </div>
         </div>
 
@@ -671,7 +696,7 @@ const CompanySaleListGroup = () => {
             <h2 className="text-2xl font-bold">📋 Sales List</h2>
 
             <div className="text-green-400 font-bold text-xl">
-              {totalFilteredSales.toLocaleString()} MMK
+              {netTotalFilteredSales.toLocaleString()} MMK
             </div>
           </div>
 
@@ -685,8 +710,12 @@ const CompanySaleListGroup = () => {
                   <th className="px-5 py-4 text-right">Price(MMK)</th>
 
                   <th className="px-5 py-4 text-center">Qty</th>
+                  {/* <th className="px-5 py-4 text-center ">
+                    PaymentMethod & Cash %
+                  </th> */}
 
-                  <th className="px-5 py-4 text-right">Total(MMK)</th>
+                  <th className="px-5 py-4 text-right">Total & Payment</th>
+                  <th className="px-5 py-4 text-right">Net Total(MMK)</th>
 
                   <th className="px-5 py-4 text-center">Date</th>
                   <th className="px-5 py-4 text-center">Member</th>
@@ -732,10 +761,16 @@ const CompanySaleListGroup = () => {
                           {sale.quantity}
                         </td>
 
-                        <td className="px-5 py-4 text-right font-bold text-green-400">
-                          {Number(sale.total).toLocaleString()}
+                        <td className="px-5 py-4 text-end">
+                          <p>{sale.total.toLocaleString()}</p>
+                          <div className="  flex justify-end items-center">
+                            <p>{sale?.paymentMethod} </p>{" "}
+                            <p>({sale?.cashPercent}%)</p>
+                          </div>
                         </td>
-
+                        <td className="px-5 py-4 text-end">
+                          {sale.NetTotal.toLocaleString()}
+                        </td>
                         <td className="px-5 py-4 text-center text-gray-300">
                           {sale.createDate}
                         </td>
@@ -753,16 +788,22 @@ const CompanySaleListGroup = () => {
                         </td>
 
                         <td className="px-5 py-4 text-center">
-                          <button
-                            onClick={() => deleteRowData(item)}
-                            className={`px-3 py-2 rounded-lg transition ${
-                              isCurrentUser
-                                ? "bg-red-500 hover:bg-red-600"
-                                : "bg-gray-600 hover:bg-gray-700"
-                            }`}
-                          >
-                            <MdDeleteForever size={20} />
-                          </button>
+                          {loadingDelete ? (
+                            <div className="flex justify-center">
+                              <div className="w-5 h-5 border-2 border-gray-300 border-t-red-500 rounded-full animate-spin"></div>
+                            </div>
+                          ) : (
+                            <button
+                              onClick={() => deleteRowData(item)}
+                              className={`px-3 py-2 rounded-lg transition ${
+                                isCurrentUser
+                                  ? "bg-red-500 hover:bg-red-600"
+                                  : "bg-gray-600 hover:bg-gray-700"
+                              }`}
+                            >
+                              <MdDeleteForever size={20} />
+                            </button>
+                          )}
                         </td>
                       </tr>
                     );
@@ -781,9 +822,12 @@ const CompanySaleListGroup = () => {
                   </td>
 
                   <td className="px-5 py-4 text-right text-green-400 font-bold text-xl">
-                    {totalFilteredSales.toLocaleString()} MMK
+                    {totalFilteredSales.toLocaleString()}
                   </td>
-                  <td colSpan={3}></td>
+                  <td className="px-5 py-4 text-right text-green-400 font-bold text-xl">
+                    {netTotalFilteredSales.toLocaleString()}
+                  </td>
+                  <td colSpan={4}></td>
                 </tr>
               </tfoot>
             </table>

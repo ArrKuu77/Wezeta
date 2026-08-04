@@ -21,6 +21,7 @@ import { FaCalendarPlus } from "react-icons/fa";
 import Loading from "daisyui/components/loading";
 import LoadingImageComponent from "../../../components/lottiesComponent/LoadingImage.component";
 import { IoCloudUpload } from "react-icons/io5";
+import toast from "react-hot-toast";
 
 const CompanySaleGroupCreate = () => {
   const [customer, setcustomer] = useState([]);
@@ -37,7 +38,8 @@ const CompanySaleGroupCreate = () => {
     formState: { errors },
   } = useForm();
   const [orders, setOrders] = useState([]);
-
+  const [paymentMethod, setPaymentMethod] = useState("");
+  const cashPercent = useRef(null);
   const saveAllOrders = (data) => {
     const now = new Date();
 
@@ -72,6 +74,7 @@ const CompanySaleGroupCreate = () => {
 
       return [...prevOrders, newOrder];
     });
+    // console.log(newOrder);
 
     reset();
   };
@@ -220,13 +223,35 @@ const CompanySaleGroupCreate = () => {
   // };
 
   const handleUplodeFunction = async () => {
-    setLoading(true);
     setErrorMsg("");
     setSuccessMsg("");
+    // setLoading(true);
+
+    if (!hasSubmittedIncome) {
+      if (
+        !MonthlyTarget.current?.value ||
+        Number(MonthlyTarget.current.value) <= 0
+      ) {
+        setErrorMsg("❌ Please enter a monthly target.");
+        toast("❌ Please enter a monthly target.");
+        setLoading(false);
+        return;
+      }
+    }
+    if (
+      paymentMethod === "" ||
+      cashPercent.current?.value == ""
+      // cashPercent.current?.value > 0
+    ) {
+      setErrorMsg(
+        "❌ Please select a payment method or enter a cash percentage.",
+      );
+      toast("❌ Please select a payment method or enter a cash percentage.");
+      setLoading(false);
+      return;
+    }
 
     try {
-      const newUploadData = orders;
-
       const memberTargetItem = {
         member_id: session.user.id,
         member_name: session.user.user_metadata.full_name,
@@ -235,7 +260,16 @@ const CompanySaleGroupCreate = () => {
           : Number(MonthlyTarget.current?.value || 0),
       };
 
-      // Find existing group for this month
+      // Payment data
+      const paymentData = {
+        paymentMethod,
+        cashPercent:
+          paymentMethod === "cash"
+            ? Number(cashPercent.current?.value || 0)
+            : 0,
+      };
+
+      // Find current month group
       const { data: existingGroup, error: findError } = await supabase
         .from("company_sale_group_detail_create")
         .select("*")
@@ -246,19 +280,30 @@ const CompanySaleGroupCreate = () => {
 
       if (findError) throw findError;
 
+      // ==========================
+      // Existing Month
+      // ==========================
       if (existingGroup) {
-        // ==========================
-        // Insert order detail rows
-        // ==========================
-        const rows = newUploadData.map((item) => ({
-          group_detail_create_id: existingGroup.id,
-          group_detail_create_data_list: {
-            ...item,
-            UploadUserName: session.user.user_metadata.full_name,
-            UploadUser_id: session.user.id,
-            customer_name: select_category,
-          },
-        }));
+        const rows = orders.map((item) => {
+          const subtotal = item.price * item.quantity;
+
+          const NetTotal =
+            paymentData.paymentMethod === "cash"
+              ? subtotal - (subtotal * paymentData.cashPercent) / 100
+              : subtotal;
+
+          return {
+            group_detail_create_id: existingGroup.id,
+            group_detail_create_data_list: {
+              ...item,
+              ...paymentData,
+              NetTotal, // updated total after cashPercent
+              UploadUserName: session.user.user_metadata.full_name,
+              UploadUser_id: session.user.id,
+              customer_name: select_category,
+            },
+          };
+        });
 
         const { error: detailError } = await supabase
           .from("company_sale_group_detail_create_data")
@@ -266,13 +311,11 @@ const CompanySaleGroupCreate = () => {
 
         if (detailError) throw detailError;
 
-        // ==========================
-        // Update member target
-        // ==========================
-        let updatedTargets = existingGroup.group_member_target || [];
-
         if (!hasSubmittedIncome) {
-          updatedTargets.push(memberTargetItem);
+          const updatedTargets = [
+            ...(existingGroup.group_member_target || []),
+            memberTargetItem,
+          ];
 
           const { error: updateError } = await supabase
             .from("company_sale_group_detail_create")
@@ -283,10 +326,12 @@ const CompanySaleGroupCreate = () => {
 
           if (updateError) throw updateError;
         }
-      } else {
-        // ==========================
-        // Create new monthly group
-        // ==========================
+      }
+
+      // ==========================
+      // New Month
+      // ==========================
+      else {
         const { data: insertGroup, error: createError } = await supabase
           .from("company_sale_group_detail_create")
           .insert([
@@ -302,18 +347,27 @@ const CompanySaleGroupCreate = () => {
 
         if (createError) throw createError;
 
-        // ==========================
-        // Insert order detail rows
-        // ==========================
-        const rows = orders.map((item) => ({
-          group_detail_create_id: insertGroup.id,
-          group_detail_create_data_list: {
-            ...item,
-            UploadUserName: session.user.user_metadata.full_name,
-            UploadUser_id: session.user.id,
-            customer_name: select_category,
-          },
-        }));
+        const rows = orders.map((item) => {
+          const subtotal = item.price * item.quantity;
+
+          const NetTotal =
+            paymentData.paymentMethod === "cash"
+              ? subtotal - (subtotal * paymentData.cashPercent) / 100
+              : subtotal;
+
+          return {
+            group_detail_create_id: insertGroup.id,
+            group_detail_create_data_list: {
+              ...item,
+              ...paymentData,
+              NetTotal, // updated total after cashPercent
+              UploadUserName: session.user.user_metadata.full_name,
+              UploadUser_id: session.user.id,
+              customer_name: select_category,
+            },
+          };
+        });
+
         const { error: detailError } = await supabase
           .from("company_sale_group_detail_create_data")
           .insert(rows);
@@ -519,6 +573,7 @@ const CompanySaleGroupCreate = () => {
                   Name="quantity"
                 />
               </div>
+
               {!hasSubmittedIncome ? (
                 <div className="flex flex-col">
                   <label className="text-gray-300 mb-1 font-medium">
@@ -600,14 +655,55 @@ const CompanySaleGroupCreate = () => {
                 </tfoot>
               </table>
             </div>
-            <button
-              type="button"
-              onClick={handleUplodeFunction}
-              className=" flex items-center justify-center gap-2 my-3 w-2/5 py-3 rounded-xl bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 text-black font-bold hover:scale-105 hover:shadow-xl transition-all"
-            >
-              Save Order
-              <IoCloudUpload className=" text-lg" />
-            </button>
+
+            {orders.length > 0 && (
+              <div>
+                <div className="flex items-end gap-4 mt-2">
+                  {/* Payment Method */}
+                  <div className="flex-1">
+                    <label className="block mb-1 text-sm font-medium text-gray-300">
+                      Payment Method
+                    </label>
+
+                    <select
+                      value={paymentMethod}
+                      onChange={(e) => setPaymentMethod(e.target.value)}
+                      className="w-full px-4 py-2 rounded-xl bg-gray-800 text-white border border-gray-700 focus:ring-2 focus:ring-yellow-400"
+                    >
+                      <option value="">Select Payment Method</option>
+                      <option value="cash">Cash</option>
+                      <option value="credit">Credit</option>
+                    </select>
+                  </div>
+
+                  {/* Cash Percentage */}
+                  {paymentMethod === "cash" && (
+                    <select
+                      ref={cashPercent}
+                      defaultValue=""
+                      className="w-full px-4 py-2 rounded-xl bg-gray-800 text-white border border-gray-700 focus:ring-2 focus:ring-yellow-400"
+                    >
+                      <option value="">Select Percentage</option>
+
+                      {Array.from({ length: 100 }, (_, i) => (
+                        <option key={i + 1} value={i + 1}>
+                          {i + 1}%
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleUplodeFunction}
+                  className=" flex items-center justify-center gap-2 my-3 w-2/5 py-3 rounded-xl bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 text-black font-bold hover:scale-105 hover:shadow-xl transition-all"
+                >
+                  Save Order
+                  <IoCloudUpload className=" text-lg" />
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>

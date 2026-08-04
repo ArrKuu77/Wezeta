@@ -21,18 +21,22 @@ const COLORS = ["#facc15", "#f87171", "#4ade80"]; // yellow, red, green
 const Home = () => {
   const { session } = useAuth();
   const [selectedMonth, setSelectedMonth] = useState(
-    new Date().toLocaleString("default", { month: "long" })
+    new Date().toLocaleString("default", { month: "long" }),
   );
   const endYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState(endYear);
 
   const [groupDetails, setGroupDetails] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [companyDetails, setCompanyDetails] = useState([]);
   const [useGroups, setUseGroups] = useState([]);
+  // console.log("session:", session);
 
   const fetchGroupDetails = async () => {
     setLoading(true);
+
     try {
+      // Fetch user groups
       const { data: userGroups, error: groupError } = await supabase
         .from("create_group")
         .select("*")
@@ -41,25 +45,36 @@ const Home = () => {
 
       if (groupError) throw groupError;
 
+      // Check company sale group
+      const { data: companyRows, error: companyError } = await supabase
+        .from("company-sale-list-member")
+        .select("*")
+        .contains("group_members", JSON.stringify([session.user.id]));
+      if (companyError) throw companyError;
+      setCompanyDetails(companyRows || []);
+
+      // No normal groups
       if (!userGroups || userGroups.length === 0) {
         setGroupDetails([]);
         setUseGroups([]);
         return;
       }
 
+      // Fetch normal group details
       const { data: detailData, error: detailError } = await supabase
         .from("group_detail_create")
         .select("*")
         .in(
           "group_id",
-          userGroups.map((group) => group.group_id)
+          userGroups.map((group) => group.group_id),
         )
         .eq("group_month", selectedMonth)
         .eq("group_year", selectedYear);
 
       if (detailError) throw detailError;
+
       setUseGroups(userGroups);
-      setGroupDetails(detailData);
+      setGroupDetails(detailData || []);
     } catch (err) {
       console.error("Error fetching group details:", err.message);
     } finally {
@@ -103,14 +118,14 @@ const Home = () => {
           {groupDetails.map((detail) => {
             const totalIncome = detail.group_member_income_data?.reduce(
               (sum, member) => sum + parseInt(member.member_income || 0),
-              0
+              0,
             );
 
             //
 
             const totalExtra = detail.group_member_balance.reduce(
               (sum, n) => sum + n.balance,
-              0
+              0,
             );
             const isExtraPositive = totalExtra >= totalIncome;
             const pieData = [
@@ -120,7 +135,7 @@ const Home = () => {
                 name: "Extra",
                 value: detail.group_member_balance.reduce(
                   (sum, n) => sum + n.balance,
-                  0
+                  0,
                 ),
               },
             ];
@@ -148,7 +163,7 @@ const Home = () => {
                               <span> 👥 Members{index + 1}:</span>
                               <span>{member.member_name}</span>
                             </div>
-                          )
+                          ),
                         )}
                       </li>
                       <li>
@@ -162,8 +177,8 @@ const Home = () => {
                         {parseInt(
                           detail.group_member_balance.reduce(
                             (sum, n) => sum + n.balance,
-                            0
-                          )
+                            0,
+                          ),
                         )}{" "}
                         MMK
                       </li>
@@ -237,37 +252,62 @@ const Home = () => {
           })}
         </div>
       ) : (
-        <div className=" w-full px-4 py-6 sm:px-6 md:px-10 lg:px-16  text-yellow-400">
-          {useGroups.length > 0 ? (
-            <div className="flex flex-col gap-6">
-              {useGroups.map((use, idx) => (
-                <div
-                  className="bg-zinc-900 border border-yellow-600 rounded-2xl p-4 shadow-md w-full"
-                  key={idx}
-                >
-                  {use.user_join === session.user.id &&
-                  use.user_accept === session.user.id ? (
-                    <Link to="/accept-group-list">
-                      <button className="w-full py-3 text-sm sm:text-base font-semibold rounded-xl bg-yellow-500 text-black hover:bg-yellow-400 transition-all duration-300">
-                        ✅ Accept Group Lists
-                      </button>
-                    </Link>
-                  ) : use.user_join === session.user.id ||
+        <div>
+          <div className=" w-full px-4 py-6 sm:px-6 md:px-10 lg:px-16  text-yellow-400">
+            {useGroups.length > 0 ? (
+              <div className="flex flex-col gap-6">
+                {useGroups.map((use, idx) => (
+                  <div
+                    className="bg-zinc-900 border border-yellow-600 rounded-2xl p-4 shadow-md w-full"
+                    key={idx}
+                  >
+                    {use.user_join === session.user.id &&
                     use.user_accept === session.user.id ? (
-                    <Link to="/public-group-list">
+                      <Link to="/accept-group-list">
+                        <button className="w-full py-3 text-sm sm:text-base font-semibold rounded-xl bg-yellow-500 text-black hover:bg-yellow-400 transition-all duration-300">
+                          ✅ Accept Group Lists
+                        </button>
+                      </Link>
+                    ) : use.user_join === session.user.id ||
+                      use.user_accept === session.user.id ? (
+                      <Link to="/public-group-list">
+                        <button className="w-full py-3 text-sm sm:text-base font-semibold rounded-xl bg-yellow-500 text-black hover:bg-yellow-400 transition-all duration-300">
+                          💼 Company Expense Group Lists
+                        </button>
+                      </Link>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center mt-10">
+                <p className="text-red-400 text-lg">🚫 No group data found.</p>
+              </div>
+            )}
+          </div>
+
+          <div className=" w-full px-4 py-6 sm:px-6 md:px-10 lg:px-16  text-yellow-400">
+            {companyDetails.length > 0 ? (
+              <div className="flex flex-col gap-6">
+                {companyDetails.map((team, idx) => (
+                  <div
+                    className="bg-zinc-900 border border-yellow-600 rounded-2xl p-4 shadow-md w-full"
+                    key={idx}
+                  >
+                    <Link to={`/company-sale-group-list`}>
                       <button className="w-full py-3 text-sm sm:text-base font-semibold rounded-xl bg-yellow-500 text-black hover:bg-yellow-400 transition-all duration-300">
-                        💼 Company Expense Group Lists
+                        go to Company Sale Group Lists
                       </button>
                     </Link>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center mt-10">
-              <p className="text-red-400 text-lg">🚫 No group data found.</p>
-            </div>
-          )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center mt-10">
+                <p className="text-red-400 text-lg">🚫 No group data found.</p>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>
